@@ -232,9 +232,9 @@ public class SettingsView {
         alert.showAndWait();
     }
 
-    // =========================================
+    // =================================
     // ALERT
-    // =========================================
+    // =================================
 
     private void showAlert(String title, String message) {
 

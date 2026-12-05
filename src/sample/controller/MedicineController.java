@@ -218,8 +218,11 @@ public class MedicineController {
 
             double price = Double.parseDouble(priceText);
 
-            if (price < 0) {
-                showAlert("Invalid Data", "Price cannot be negative.");
+            if (!Double.isFinite(price) || price < 0) {
+                showAlert(
+                        "Invalid Data",
+                        "Price must be a finite, non-negative number."
+                );
                 return;
             }
 
@@ -233,35 +236,45 @@ public class MedicineController {
             Medicine medicine = new Medicine(name, price, quantity);
 
             Thread addThread = new Thread(() -> {
+                try {
+                    boolean added =
+                            service.addMedicineWithSynchronization(medicine);
 
-                boolean added =
-                        service.addMedicineWithSynchronization(medicine);
+                    Platform.runLater(() -> {
+                        if (!added) {
+                            addView.getSaveButton().setDisable(false);
+                            addView.getCancelButton().setDisable(false);
+                            showAlert(
+                                    "Save Failed",
+                                    "The medicine may already exist or the inventory file could not be updated."
+                            );
+                            return;
+                        }
 
-                Platform.runLater(() -> {
+                        allMedicines.add(medicine);
 
-                    if (!added) {
-                        showAlert(
-                                "Duplicate Medicine",
-                                "This medicine already exists."
-                        );
-                        return;
-                    }
+                        view.getMedicineTable().setItems(allMedicines);
+                        view.getMedicineTable().refresh();
 
-                    allMedicines.add(medicine);
+                        updateMainStatistics();
+                        refreshOpenMedicinesPages();
 
-                    view.getMedicineTable().setItems(allMedicines);
-                    view.getMedicineTable().refresh();
+                        addView.getStage().close();
 
-                    updateMainStatistics();
-                    refreshOpenMedicinesPages();
-
-                    addView.getStage().close();
-
-                    showAlert("Success", "Medicine added successfully.");
-                });
+                        showAlert("Success", "Medicine added successfully.");
+                    });
+                } catch (RuntimeException e) {
+                    Platform.runLater(() -> {
+                        addView.getSaveButton().setDisable(false);
+                        addView.getCancelButton().setDisable(false);
+                        showAlert("Save Failed", e.getMessage());
+                    });
+                }
             });
 
             addThread.setDaemon(true);
+            addView.getSaveButton().setDisable(true);
+            addView.getCancelButton().setDisable(true);
             addThread.start();
 
         } catch (NumberFormatException e) {
@@ -334,8 +347,11 @@ public class MedicineController {
                 return;
             }
 
-            if (price < 0) {
-                showAlert("Invalid Data", "Price cannot be negative.");
+            if (!Double.isFinite(price) || price < 0) {
+                showAlert(
+                        "Invalid Data",
+                        "Price must be a finite, non-negative number."
+                );
                 return;
             }
 
@@ -348,44 +364,54 @@ public class MedicineController {
                     new Medicine(name, price, quantity);
 
             Thread editThread = new Thread(() -> {
+                try {
+                    boolean updated =
+                            service.updateMedicineWithSynchronization(
+                                    oldMedicine,
+                                    updatedMedicine
+                            );
 
-                boolean updated =
-                        service.updateMedicineWithSynchronization(
-                                oldMedicine,
-                                updatedMedicine
-                        );
+                    Platform.runLater(() -> {
+                        if (!updated) {
+                            editView.getSaveButton().setDisable(false);
+                            editView.getCancelButton().setDisable(false);
+                            showAlert(
+                                    "Update Failed",
+                                    "The medicine may already exist or the inventory file could not be updated."
+                            );
+                            return;
+                        }
 
-                Platform.runLater(() -> {
+                        int index = allMedicines.indexOf(oldMedicine);
 
-                    if (!updated) {
+                        if (index != -1) {
+                            allMedicines.set(index, updatedMedicine);
+                        }
+
+                        view.getMedicineTable().refresh();
+
+                        updateMainStatistics();
+                        refreshOpenMedicinesPages();
+
+                        editView.getStage().close();
+
                         showAlert(
-                                "Update Failed",
-                                "Medicine already exists or could not be updated."
+                                "Success",
+                                "Medicine updated successfully."
                         );
-                        return;
-                    }
-
-                    int index = allMedicines.indexOf(oldMedicine);
-
-                    if (index != -1) {
-                        allMedicines.set(index, updatedMedicine);
-                    }
-
-                    view.getMedicineTable().refresh();
-
-                    updateMainStatistics();
-                    refreshOpenMedicinesPages();
-
-                    editView.getStage().close();
-
-                    showAlert(
-                            "Success",
-                            "Medicine updated successfully."
-                    );
-                });
+                    });
+                } catch (RuntimeException e) {
+                    Platform.runLater(() -> {
+                        editView.getSaveButton().setDisable(false);
+                        editView.getCancelButton().setDisable(false);
+                        showAlert("Update Failed", e.getMessage());
+                    });
+                }
             });
 
             editThread.setDaemon(true);
+            editView.getSaveButton().setDisable(true);
+            editView.getCancelButton().setDisable(true);
             editThread.start();
 
         } catch (NumberFormatException e) {

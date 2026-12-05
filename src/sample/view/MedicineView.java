@@ -49,7 +49,7 @@ public class MedicineView {
     private Label pharmacyNameLabel;
 
     private final Path pharmacyFile =
-            Path.of("Week3", "Data", "pharmacy.txt");
+            Path.of("Data", "pharmacy.txt");
 
     public MedicineView() {
 

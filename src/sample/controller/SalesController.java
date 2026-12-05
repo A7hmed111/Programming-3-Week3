@@ -99,7 +99,10 @@ public class SalesController {
                     selected.getQuantity() - amount
             );
 
-            medicineService.updateMedicine(selected, updated);
+            if (!medicineService.updateMedicine(selected, updated)) {
+                showAlert("The stock changed or could not be saved. Please try again.");
+                return;
+            }
 
             int index = medicines.indexOf(selected);
             medicines.set(index, updated);
@@ -110,7 +113,10 @@ public class SalesController {
                     amount
             );
 
-            salesService.addSale(sale);
+            if (!salesService.addSale(sale)) {
+                showAlert("Stock was updated, but the sale could not be recorded.");
+                return;
+            }
             sales.add(sale);
 
             view.getSalesTable().refresh();

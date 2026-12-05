@@ -57,7 +57,6 @@ public class HomeController {
         if (userService.isAuthorized(userName, password)) {
 
             medicineController.getView().setUserName(userName);
-            medicineController.setLoggedInUserName(userName);
 
             medicineController.getView().setLoggedIn(true);
 
@@ -97,7 +96,6 @@ public class HomeController {
                 .setOnAction(e -> {
                     view.clearFields();
                     medicineController.getView().setUserName("");
-                    medicineController.setLoggedInUserName("");
                     medicineController.getView().setLoggedIn(false);
                     medicineController.getView()
                             .setCenterContent(view.getRoot());
@@ -212,7 +210,6 @@ public class HomeController {
                 .setOnAction(e -> {
                     view.clearFields();
                     medicineController.getView().setUserName("");
-                    medicineController.setLoggedInUserName("");
                     medicineController.getView().setLoggedIn(false);
                     medicineController.getView()
                             .setCenterContent(view.getRoot());

@@ -78,9 +78,17 @@ public class UserService {
         }
     }
 
-    public boolean changePassword(String userName, String newPassword) {
+    public boolean changePassword(
+            String userName,
+            String currentPassword,
+            String newPassword) {
         if (userName == null || userName.trim().isEmpty()
+                || currentPassword == null
                 || newPassword == null || newPassword.isEmpty()) {
+            return false;
+        }
+
+        if (!isAuthorized(userName, currentPassword)) {
             return false;
         }
 

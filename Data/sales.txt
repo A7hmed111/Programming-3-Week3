@@ -1,0 +1,11 @@
+Panadol,50.0,2
+Paracetamol,40.0,1
+Panadol Extra,75.0,1
+Augmentin,120.0,1
+Brufen,70.0,2
+Augmentin,120.0,7
+Panadol,50.0,1
+Panadol,50.0,1
+Panadol Extra,75.0,8
+Panadol Extra,75.0,2
+Panadol Extra,75.0,1

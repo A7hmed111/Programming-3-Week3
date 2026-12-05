@@ -209,10 +209,7 @@ public class ReportsView {
             String cheapestText,
             Label statusMessage
     ) {
-        File folder = new File("Week3/Data");
-        if (!folder.exists()) {
-            folder = new File("Data");
-        }
+        File folder = new File("Data");
         if (!folder.exists()) {
             folder.mkdirs();
         }

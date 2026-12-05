@@ -13,8 +13,9 @@ import java.util.List;
 
 public class MedicineService {
 
+    private static final Object FILE_LOCK = new Object();
     private final String filePath =
-            "Week3/Data/medicines.txt";
+            "Data/medicines.txt";
 
     // =========================================================
     // LOAD MEDICINES
@@ -22,88 +23,92 @@ public class MedicineService {
 
     public List<Medicine> loadMedicines() {
 
-        List<Medicine> medicines =
-                new ArrayList<>();
+        synchronized (FILE_LOCK) {
+            List<Medicine> medicines =
+                    new ArrayList<>();
 
-        try (BufferedReader reader =
-                     new BufferedReader(
-                             new FileReader(filePath)
-                     )) {
+            try (BufferedReader reader =
+                         new BufferedReader(
+                                 new FileReader(filePath)
+                         )) {
 
-            String line;
+                String line;
 
-            while ((line = reader.readLine()) != null) {
+                while ((line = reader.readLine()) != null) {
 
-                String[] parts = line.split(",");
+                    String[] parts = line.split(",");
 
-                String name = parts[0];
+                    String name = parts[0];
 
-                double price = Double.parseDouble(parts[1]);
+                    double price = Double.parseDouble(parts[1]);
 
-                int quantity = Integer.parseInt(parts[2]);
+                    int quantity = Integer.parseInt(parts[2]);
 
-                Medicine medicine =
-                        new Medicine(name, price, quantity);
+                    Medicine medicine =
+                            new Medicine(name, price, quantity);
 
-                medicines.add(medicine);
+                    medicines.add(medicine);
+                }
+
+            } catch (IOException e) {
+
+                e.printStackTrace();
             }
 
-        } catch (IOException e) {
-
-            e.printStackTrace();
+            return medicines;
         }
-
-        return medicines;
     }
 
     // =========================================================
     // ADD MEDICINE WITH SYNCHRONIZATION
     // =========================================================
 
-    public synchronized boolean addMedicineWithSynchronization(
+    public boolean addMedicineWithSynchronization(
             Medicine medicine) {
 
-        List<Medicine> medicines = loadMedicines();
+        synchronized (FILE_LOCK) {
+            List<Medicine> medicines = loadMedicines();
 
-        for (Medicine existingMedicine : medicines) {
+            for (Medicine existingMedicine : medicines) {
 
-            if (existingMedicine.getName()
-                    .equalsIgnoreCase(medicine.getName())) {
+                if (existingMedicine.getName()
+                        .equalsIgnoreCase(medicine.getName())) {
 
+                    return false;
+                }
+            }
+
+            try {
+                Thread.sleep(3000);
+
+            } catch (InterruptedException e) {
+
+                Thread.currentThread().interrupt();
                 return false;
             }
-        }
 
-        try {
-            Thread.sleep(3000);
+            try (BufferedWriter writer =
+                         new BufferedWriter(
+                                 new FileWriter(filePath, true)
+                         )) {
 
-        } catch (InterruptedException e) {
+                writer.write(
+                        medicine.getName()
+                                + ","
+                                + medicine.getPrice()
+                                + ","
+                                + medicine.getQuantity()
+                );
 
-            Thread.currentThread().interrupt();
-            return false;
-        }
+                writer.newLine();
 
-        try (BufferedWriter writer =
-                     new BufferedWriter(
-                             new FileWriter(filePath, true)
-                     )) {
+                return true;
 
-            writer.write(
-                    medicine.getName()
-                            + ","
-                            + medicine.getPrice()
-                            + ","
-                            + medicine.getQuantity()
-            );
+            } catch (IOException e) {
 
-            writer.newLine();
-
-            return true;
-
-        } catch (IOException e) {
-
-            e.printStackTrace();
-            return false;
+                e.printStackTrace();
+                return false;
+            }
         }
     }
 
@@ -111,135 +116,126 @@ public class MedicineService {
     // UPDATE MEDICINE
     // =========================================================
 
-    public void updateMedicine(
+    public boolean updateMedicine(
             Medicine oldMedicine,
             Medicine updatedMedicine) {
 
-        List<Medicine> medicines = loadMedicines();
+        synchronized (FILE_LOCK) {
+            List<Medicine> medicines = loadMedicines();
+            int index = -1;
 
-        for (int i = 0; i < medicines.size(); i++) {
+            for (int i = 0; i < medicines.size(); i++) {
 
-            Medicine medicine = medicines.get(i);
+                Medicine medicine = medicines.get(i);
 
-            if (medicine.getName()
-                    .equals(oldMedicine.getName())) {
+                if (medicine.getName().equalsIgnoreCase(
+                        oldMedicine.getName())) {
 
-                medicines.set(i, updatedMedicine);
+                    if (Double.compare(
+                            medicine.getPrice(),
+                            oldMedicine.getPrice()) != 0
+                            || medicine.getQuantity()
+                            != oldMedicine.getQuantity()) {
+                        return false;
+                    }
 
-                break;
+                    index = i;
+                } else if (medicine.getName().equalsIgnoreCase(
+                        updatedMedicine.getName())) {
+                    return false;
+                }
             }
-        }
 
-        saveMedicines(medicines);
+            if (index == -1) {
+                return false;
+            }
+
+            medicines.set(index, updatedMedicine);
+            return saveMedicinesWithResult(medicines);
+        }
     }
 
     // =========================================================
     // UPDATE MEDICINE WITH SYNCHRONIZATION
     // =========================================================
 
-    public synchronized boolean updateMedicineWithSynchronization(
+    public boolean updateMedicineWithSynchronization(
             Medicine oldMedicine,
             Medicine updatedMedicine) {
 
-        List<Medicine> medicines = loadMedicines();
+        synchronized (FILE_LOCK) {
+            List<Medicine> medicines = loadMedicines();
 
-        int index = -1;
+            int index = -1;
 
-        for (int i = 0; i < medicines.size(); i++) {
+            for (int i = 0; i < medicines.size(); i++) {
 
-            Medicine medicine = medicines.get(i);
+                Medicine medicine = medicines.get(i);
 
-            if (medicine.getName().equalsIgnoreCase(
-                    oldMedicine.getName())) {
+                if (medicine.getName().equalsIgnoreCase(
+                        oldMedicine.getName())) {
 
-                index = i;
+                    index = i;
 
-            } else if (medicine.getName().equalsIgnoreCase(
-                    updatedMedicine.getName())) {
+                } else if (medicine.getName().equalsIgnoreCase(
+                        updatedMedicine.getName())) {
 
+                    return false;
+                }
+            }
+
+            if (index == -1) {
                 return false;
             }
+
+            try {
+                Thread.sleep(3000);
+
+            } catch (InterruptedException e) {
+
+                Thread.currentThread().interrupt();
+                return false;
+            }
+
+            medicines.set(index, updatedMedicine);
+
+            return saveMedicinesWithResult(medicines);
         }
-
-        if (index == -1) {
-            return false;
-        }
-
-        try {
-            Thread.sleep(3000);
-
-        } catch (InterruptedException e) {
-
-            Thread.currentThread().interrupt();
-            return false;
-        }
-
-        medicines.set(index, updatedMedicine);
-
-        return saveMedicinesWithResult(medicines);
     }
 
     // =========================================================
     // SAVE ALL MEDICINES
     // =========================================================
 
-    private void saveMedicines(List<Medicine> medicines) {
-
-        try (BufferedWriter writer =
-                     new BufferedWriter(
-                             new FileWriter(filePath)
-                     )) {
-
-            for (Medicine medicine : medicines) {
-
-                writer.write(
-                        medicine.getName()
-                                + ","
-                                + medicine.getPrice()
-                                + ","
-                                + medicine.getQuantity()
-                );
-
-                writer.newLine();
-            }
-
-        } catch (IOException e) {
-
-            e.printStackTrace();
-        }
-    }
-
-    // =========================================================
-    // SAVE MEDICINES WITH RESULT
-    // =========================================================
-
     private boolean saveMedicinesWithResult(
             List<Medicine> medicines) {
 
-        try (BufferedWriter writer =
-                     new BufferedWriter(
-                             new FileWriter(filePath)
-                     )) {
+        synchronized (FILE_LOCK) {
+            try (BufferedWriter writer =
+                         new BufferedWriter(
+                                 new FileWriter(filePath)
+                         )) {
 
-            for (Medicine medicine : medicines) {
+                for (Medicine medicine : medicines) {
 
-                writer.write(
-                        medicine.getName()
-                                + ","
-                                + medicine.getPrice()
-                                + ","
-                                + medicine.getQuantity()
-                );
+                    writer.write(
+                            medicine.getName()
+                                    + ","
+                                    + medicine.getPrice()
+                                    + ","
+                                    + medicine.getQuantity()
+                    );
 
-                writer.newLine();
+                    writer.newLine();
+                }
+
+                return true;
+
+            } catch (IOException e) {
+
+                e.printStackTrace();
+                return false;
             }
-
-            return true;
-
-        } catch (IOException e) {
-
-            e.printStackTrace();
-            return false;
         }
     }
 }

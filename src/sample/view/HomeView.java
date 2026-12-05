@@ -54,9 +54,6 @@ public class HomeView {
         root = new StackPane();
 
         File logoFile = new File("Data", "Logo.jpg");
-        if (!logoFile.exists()) {
-            logoFile = new File("Week3/Data", "Logo.jpg");
-        }
         logo = logoFile.exists()
                 ? new Image(logoFile.toURI().toString())
                 : null;

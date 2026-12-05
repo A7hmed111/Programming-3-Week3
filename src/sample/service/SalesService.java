@@ -7,48 +7,59 @@ import java.util.List;
 
 public class SalesService {
 
-    private final String filePath = "Week3/Data/sales.txt";
+    private static final Object FILE_LOCK = new Object();
+    private final String filePath = "Data/sales.txt";
 
-    public synchronized List<Sale> loadSales() {
+    public List<Sale> loadSales() {
 
-        List<Sale> sales = new ArrayList<>();
-
-        try (BufferedReader reader = new BufferedReader(new FileReader(filePath))) {
-
-            String line;
-
-            while ((line = reader.readLine()) != null) {
-
-                String[] parts = line.split(",");
-
-                sales.add(new Sale(
-                        parts[0],
-                        Double.parseDouble(parts[1]),
-                        Integer.parseInt(parts[2])
-                ));
+        synchronized (FILE_LOCK) {
+            List<Sale> sales = new ArrayList<>();
+            File file = new File(filePath);
+            if (!file.exists()) {
+                return sales;
             }
 
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
+            try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
 
-        return sales;
+                String line;
+
+                while ((line = reader.readLine()) != null) {
+
+                    String[] parts = line.split(",");
+
+                    sales.add(new Sale(
+                            parts[0],
+                            Double.parseDouble(parts[1]),
+                            Integer.parseInt(parts[2])
+                    ));
+                }
+
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+
+            return sales;
+        }
     }
 
-    public synchronized void addSale(Sale sale) {
+    public boolean addSale(Sale sale) {
 
-        try (BufferedWriter writer = new BufferedWriter(new FileWriter(filePath, true))) {
+        synchronized (FILE_LOCK) {
+            try (BufferedWriter writer = new BufferedWriter(new FileWriter(filePath, true))) {
 
-            writer.write(
-                    sale.getMedicineName() + "," +
-                    sale.getPrice() + "," +
-                    sale.getAmountSold()
-            );
+                writer.write(
+                        sale.getMedicineName() + "," +
+                        sale.getPrice() + "," +
+                        sale.getAmountSold()
+                );
 
-            writer.newLine();
+                writer.newLine();
+                return true;
 
-        } catch (IOException e) {
-            e.printStackTrace();
+            } catch (IOException e) {
+                e.printStackTrace();
+                return false;
+            }
         }
     }
 }

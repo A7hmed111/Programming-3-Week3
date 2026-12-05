@@ -34,7 +34,7 @@ public class SettingsView {
 
     private final UserService userService = new UserService();
 
-    private final String settingsFile = "Week3/Data/pharmacy.txt";
+    private final String settingsFile = "Data/pharmacy.txt";
 
     public SettingsView(String userName, MedicineView medicineView) {
         this.userName = userName;
@@ -194,7 +194,10 @@ public class SettingsView {
 
         } else {
 
-            showAlert("Error", "Current password is incorrect!");
+            showAlert(
+                    "Error",
+                    "Current password is incorrect or the password could not be saved."
+            );
         }
     }
 

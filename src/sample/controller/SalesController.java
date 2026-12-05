@@ -2,14 +2,14 @@ package sample.controller;
 
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.application.Platform;
 import javafx.scene.control.Alert;
 import sample.model.Medicine;
 import sample.model.Sale;
+import sample.service.FileStorageLock;
 import sample.service.MedicineService;
 import sample.service.SalesService;
 import sample.view.SalesView;
-
-import java.util.List;
 
 public class SalesController {
 
@@ -98,37 +98,111 @@ public class SalesController {
                     selected.getPrice(),
                     selected.getQuantity() - amount
             );
-
-            if (!medicineService.updateMedicine(selected, updated)) {
-                showAlert("The stock changed or could not be saved. Please try again.");
-                return;
-            }
-
-            int index = medicines.indexOf(selected);
-            medicines.set(index, updated);
+            Medicine selectedMedicine = selected;
 
             Sale sale = new Sale(
-                    selected.getName(),
-                    selected.getPrice(),
+                    selectedMedicine.getName(),
+                    selectedMedicine.getPrice(),
                     amount
             );
 
-            if (!salesService.addSale(sale)) {
-                showAlert("Stock was updated, but the sale could not be recorded.");
-                return;
-            }
-            sales.add(sale);
+            view.getSellButton().setDisable(true);
 
-            view.getSalesTable().refresh();
-            updateTotal();
+            Thread saleThread = new Thread(() -> {
+                boolean saleCompleted = false;
+                String resultMessage = "Sale failed.";
 
-            view.getQuantityField().clear();
+                synchronized (FileStorageLock.LOCK) {
+                    boolean stockUpdated = false;
+                    boolean saleRecorded = false;
 
-            if (onSaleCompleted != null) {
-                onSaleCompleted.run();
-            }
+                    try {
+                        stockUpdated = medicineService.updateMedicine(
+                                selectedMedicine,
+                                updated
+                        );
 
-            showAlert("Sale completed successfully.");
+                        if (!stockUpdated) {
+                            resultMessage =
+                                    "The stock changed or could not be saved. Please try again.";
+                        } else {
+                            saleRecorded = salesService.addSale(sale);
+
+                            if (saleRecorded) {
+                                saleCompleted = true;
+                                resultMessage = "Sale completed successfully.";
+                            } else {
+                                boolean stockRestored =
+                                        medicineService.updateMedicine(
+                                                updated,
+                                                selectedMedicine
+                                        );
+                                resultMessage = stockRestored
+                                        ? "The sale could not be recorded. Stock was restored."
+                                        : "The sale could not be recorded and stock could not be restored. Check the inventory file.";
+                            }
+                        }
+                    } catch (RuntimeException e) {
+                        if (stockUpdated && !saleRecorded) {
+                            boolean stockRestored =
+                                    medicineService.updateMedicine(
+                                            updated,
+                                            selectedMedicine
+                                    );
+                            resultMessage = stockRestored
+                                    ? "Sale failed and stock was restored: " + e.getMessage()
+                                    : "Sale failed and stock could not be restored. Check the inventory file.";
+                        } else if (saleRecorded) {
+                            resultMessage =
+                                    "The sale was recorded, but the display could not be refreshed: "
+                                            + e.getMessage();
+                        } else {
+                            resultMessage = "Sale failed: " + e.getMessage();
+                        }
+                    }
+
+                    boolean completed = saleCompleted;
+                    String message = resultMessage;
+
+                    Platform.runLater(() -> {
+                        view.getSellButton().setDisable(false);
+
+                        if (!completed) {
+                            showAlert(message);
+                            return;
+                        }
+
+                        int index = medicines.indexOf(selectedMedicine);
+                        if (index == -1) {
+                            for (int i = 0; i < medicines.size(); i++) {
+                                if (medicines.get(i).getName().equalsIgnoreCase(
+                                        updated.getName())) {
+                                    index = i;
+                                    break;
+                                }
+                            }
+                        }
+                        if (index != -1) {
+                            medicines.set(index, updated);
+                        }
+
+                        sales.add(sale);
+                        view.getSalesTable().refresh();
+                        updateTotal();
+                        view.getQuantityField().clear();
+
+                        if (onSaleCompleted != null) {
+                            onSaleCompleted.run();
+                        }
+
+                        showAlert(message);
+                    });
+                }
+            });
+
+            saleThread.setDaemon(true);
+            saleThread.setName("medicine-sale");
+            saleThread.start();
 
         } catch (NumberFormatException e) {
             showAlert("Enter a valid quantity.");

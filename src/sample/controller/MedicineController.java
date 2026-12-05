@@ -7,6 +7,7 @@ import javafx.collections.ObservableList;
 import javafx.scene.control.Alert;
 
 import sample.model.Medicine;
+import sample.service.FileStorageLock;
 import sample.service.MedicineService;
 import sample.view.AddMedicineView;
 import sample.view.EditMedicineView;
@@ -237,32 +238,34 @@ public class MedicineController {
 
             Thread addThread = new Thread(() -> {
                 try {
-                    boolean added =
-                            service.addMedicineWithSynchronization(medicine);
+                    synchronized (FileStorageLock.LOCK) {
+                        boolean added =
+                                service.addMedicineWithSynchronization(medicine);
 
-                    Platform.runLater(() -> {
-                        if (!added) {
-                            addView.getSaveButton().setDisable(false);
-                            addView.getCancelButton().setDisable(false);
-                            showAlert(
-                                    "Save Failed",
-                                    "The medicine may already exist or the inventory file could not be updated."
-                            );
-                            return;
-                        }
+                        Platform.runLater(() -> {
+                            if (!added) {
+                                addView.getSaveButton().setDisable(false);
+                                addView.getCancelButton().setDisable(false);
+                                showAlert(
+                                        "Save Failed",
+                                        "The medicine may already exist or the inventory file could not be updated."
+                                );
+                                return;
+                            }
 
-                        allMedicines.add(medicine);
+                            allMedicines.add(medicine);
 
-                        view.getMedicineTable().setItems(allMedicines);
-                        view.getMedicineTable().refresh();
+                            view.getMedicineTable().setItems(allMedicines);
+                            view.getMedicineTable().refresh();
 
-                        updateMainStatistics();
-                        refreshOpenMedicinesPages();
+                            updateMainStatistics();
+                            refreshOpenMedicinesPages();
 
-                        addView.getStage().close();
+                            addView.getStage().close();
 
-                        showAlert("Success", "Medicine added successfully.");
-                    });
+                            showAlert("Success", "Medicine added successfully.");
+                        });
+                    }
                 } catch (RuntimeException e) {
                     Platform.runLater(() -> {
                         addView.getSaveButton().setDisable(false);
@@ -365,41 +368,43 @@ public class MedicineController {
 
             Thread editThread = new Thread(() -> {
                 try {
-                    boolean updated =
-                            service.updateMedicineWithSynchronization(
-                                    oldMedicine,
-                                    updatedMedicine
-                            );
+                    synchronized (FileStorageLock.LOCK) {
+                        boolean updated =
+                                service.updateMedicineWithSynchronization(
+                                        oldMedicine,
+                                        updatedMedicine
+                                );
 
-                    Platform.runLater(() -> {
-                        if (!updated) {
-                            editView.getSaveButton().setDisable(false);
-                            editView.getCancelButton().setDisable(false);
+                        Platform.runLater(() -> {
+                            if (!updated) {
+                                editView.getSaveButton().setDisable(false);
+                                editView.getCancelButton().setDisable(false);
+                                showAlert(
+                                        "Update Failed",
+                                        "The medicine may already exist or the inventory file could not be updated."
+                                );
+                                return;
+                            }
+
+                            int index = allMedicines.indexOf(oldMedicine);
+
+                            if (index != -1) {
+                                allMedicines.set(index, updatedMedicine);
+                            }
+
+                            view.getMedicineTable().refresh();
+
+                            updateMainStatistics();
+                            refreshOpenMedicinesPages();
+
+                            editView.getStage().close();
+
                             showAlert(
-                                    "Update Failed",
-                                    "The medicine may already exist or the inventory file could not be updated."
+                                    "Success",
+                                    "Medicine updated successfully."
                             );
-                            return;
-                        }
-
-                        int index = allMedicines.indexOf(oldMedicine);
-
-                        if (index != -1) {
-                            allMedicines.set(index, updatedMedicine);
-                        }
-
-                        view.getMedicineTable().refresh();
-
-                        updateMainStatistics();
-                        refreshOpenMedicinesPages();
-
-                        editView.getStage().close();
-
-                        showAlert(
-                                "Success",
-                                "Medicine updated successfully."
-                        );
-                    });
+                        });
+                    }
                 } catch (RuntimeException e) {
                     Platform.runLater(() -> {
                         editView.getSaveButton().setDisable(false);

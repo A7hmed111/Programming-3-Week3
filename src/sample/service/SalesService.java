@@ -1,37 +1,43 @@
 package sample.service;
 
 import sample.model.Sale;
-import java.io.*;
+
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.File;
+import java.io.FileReader;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.io.RandomAccessFile;
 import java.util.ArrayList;
 import java.util.List;
 
 public class SalesService {
 
-    private static final Object FILE_LOCK = new Object();
-    private final String filePath = "Data/sales.txt";
+    private static final String SALES_FILE_PATH = "Data/sales.txt";
 
     public List<Sale> loadSales() {
 
-        synchronized (FILE_LOCK) {
+        synchronized (FileStorageLock.LOCK) {
             List<Sale> sales = new ArrayList<>();
-            File file = new File(filePath);
-            if (!file.exists()) {
+            File salesFile = new File(SALES_FILE_PATH);
+            if (!salesFile.exists()) {
                 return sales;
             }
 
             try (BufferedReader reader =
-                         new BufferedReader(new FileReader(file))) {
+                         new BufferedReader(new FileReader(salesFile))) {
 
-                String line;
+                String record;
 
-                while ((line = reader.readLine()) != null) {
+                while ((record = reader.readLine()) != null) {
 
-                    String[] parts = line.split(",");
+                    String[] fields = record.split(",");
 
                     sales.add(new Sale(
-                            parts[0],
-                            Double.parseDouble(parts[1]),
-                            Integer.parseInt(parts[2])
+                            fields[0],
+                            Double.parseDouble(fields[1]),
+                            Integer.parseInt(fields[2])
                     ));
                 }
 
@@ -45,9 +51,13 @@ public class SalesService {
 
     public boolean addSale(Sale sale) {
 
-        synchronized (FILE_LOCK) {
+        synchronized (FileStorageLock.LOCK) {
+            File salesFile = new File(SALES_FILE_PATH);
+
             try (BufferedWriter writer =
-                         new BufferedWriter(new FileWriter(filePath, true))) {
+                         new BufferedWriter(
+                                 new FileWriter(SALES_FILE_PATH, true))) {
+                writeRecordSeparatorIfNeeded(writer, salesFile);
 
                 writer.write(
                         sale.getMedicineName() + "," +
@@ -61,6 +71,22 @@ public class SalesService {
             } catch (IOException e) {
                 e.printStackTrace();
                 return false;
+            }
+        }
+    }
+
+    private static void writeRecordSeparatorIfNeeded(
+            BufferedWriter writer,
+            File salesFile) throws IOException {
+        if (salesFile.length() == 0) {
+            return;
+        }
+
+        try (RandomAccessFile reader = new RandomAccessFile(salesFile, "r")) {
+            reader.seek(reader.length() - 1);
+            int lastCharacter = reader.read();
+            if (lastCharacter != '\n' && lastCharacter != '\r') {
+                writer.newLine();
             }
         }
     }

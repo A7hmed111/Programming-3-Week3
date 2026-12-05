@@ -15,7 +15,6 @@ import java.util.List;
 
 public class MedicineService {
 
-    private static final Object FILE_LOCK = new Object();
     private final String filePath =
             "Data/medicines.txt";
 
@@ -25,7 +24,7 @@ public class MedicineService {
 
     public List<Medicine> loadMedicines() {
 
-        synchronized (FILE_LOCK) {
+        synchronized (FileStorageLock.LOCK) {
             List<Medicine> medicines =
                     new ArrayList<>();
 
@@ -68,7 +67,7 @@ public class MedicineService {
     public boolean addMedicineWithSynchronization(
             Medicine medicine) {
 
-        synchronized (FILE_LOCK) {
+        synchronized (FileStorageLock.LOCK) {
             List<Medicine> medicines = loadMedicines();
 
             for (Medicine existingMedicine : medicines) {
@@ -135,7 +134,7 @@ public class MedicineService {
             Medicine oldMedicine,
             Medicine updatedMedicine) {
 
-        synchronized (FILE_LOCK) {
+        synchronized (FileStorageLock.LOCK) {
             List<Medicine> medicines = loadMedicines();
             int index = -1;
 
@@ -178,7 +177,7 @@ public class MedicineService {
             Medicine oldMedicine,
             Medicine updatedMedicine) {
 
-        synchronized (FILE_LOCK) {
+        synchronized (FileStorageLock.LOCK) {
             List<Medicine> medicines = loadMedicines();
 
             int index = -1;
@@ -189,6 +188,14 @@ public class MedicineService {
 
                 if (medicine.getName().equalsIgnoreCase(
                         oldMedicine.getName())) {
+
+                    if (Double.compare(
+                            medicine.getPrice(),
+                            oldMedicine.getPrice()) != 0
+                            || medicine.getQuantity()
+                            != oldMedicine.getQuantity()) {
+                        return false;
+                    }
 
                     index = i;
 
@@ -225,7 +232,7 @@ public class MedicineService {
     private boolean saveMedicinesWithResult(
             List<Medicine> medicines) {
 
-        synchronized (FILE_LOCK) {
+        synchronized (FileStorageLock.LOCK) {
             try (BufferedWriter writer =
                          new BufferedWriter(
                                  new FileWriter(filePath)

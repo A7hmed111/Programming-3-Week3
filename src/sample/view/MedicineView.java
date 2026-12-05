@@ -1,9 +1,12 @@
+
 package sample.view;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
+
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -13,27 +16,22 @@ import javafx.scene.layout.StackPane;
 
 import sample.model.Medicine;
 
-public class MedicineView {
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
-    // =========================
-    // Main Root
-    // =========================
+public class MedicineView {
 
     private final BorderPane root;
 
     private final StackPane contentArea;
     private final VBox medicineContent;
 
-    // =========================
-    // Controls
-    // =========================
-
     private TextField searchField;
 
     private TableView<Medicine> medicineTable;
 
     private Button addButton;
-
     private Button editButton;
 
     private Button medicinesButton;
@@ -48,6 +46,10 @@ public class MedicineView {
 
     private Button homeButton;
     private Label userLabel;
+    private Label pharmacyNameLabel;
+
+    private final Path pharmacyFile =
+            Path.of("Week3", "Data", "pharmacy.txt");
 
     public MedicineView() {
 
@@ -58,10 +60,6 @@ public class MedicineView {
 
         createLayout();
     }
-
-    // =========================
-    // Main Layout
-    // =========================
 
     private void createLayout() {
 
@@ -74,14 +72,11 @@ public class MedicineView {
         root.setCenter(contentArea);
     }
 
-    // =========================================================
     // HEADER
-    // =========================================================
 
     private HBox createHeader() {
 
-        Label logo =
-                new Label("FCI PHARMA CARE");
+        pharmacyNameLabel = new Label(loadPharmacyName());
 
         Label subtitle =
                 new Label("Pharmacy Management System");
@@ -90,7 +85,7 @@ public class MedicineView {
                 new VBox(3);
 
         branding.getChildren().addAll(
-                logo,
+                pharmacyNameLabel,
                 subtitle
         );
 
@@ -102,17 +97,10 @@ public class MedicineView {
         HBox header =
                 new HBox();
 
-        header.setAlignment(
-                Pos.CENTER_LEFT
-        );
+        header.setAlignment(Pos.CENTER_LEFT);
 
         header.setPadding(
-                new Insets(
-                        15,
-                        25,
-                        15,
-                        25
-                )
+                new Insets(15, 25, 15, 25)
         );
 
         header.setSpacing(20);
@@ -135,24 +123,45 @@ public class MedicineView {
         userLabel.setText(userName);
     }
 
-    // =========================================================
+    public String getUserName() {
+        return userLabel.getText();
+    }
+
+    // PHARMACY NAME
+
+    public void setPharmacyName(String name) {
+        pharmacyNameLabel.setText(name);
+    }
+
+    private String loadPharmacyName() {
+
+        try {
+            if (Files.exists(pharmacyFile)) {
+
+                String name =
+                        Files.readString(pharmacyFile).trim();
+
+                if (!name.isEmpty()) {
+                    return name;
+                }
+            }
+
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+
+        return "FCI PHARMA CARE";
+    }
+
     // SIDEBAR
-    // =========================================================
 
     private VBox createSidebar() {
 
-        VBox sidebar =
-                new VBox(10);
+        VBox sidebar = new VBox(10);
 
-        sidebar.setPadding(
-                new Insets(20)
-        );
+        sidebar.setPadding(new Insets(20));
 
         sidebar.setPrefWidth(220);
-
-        // -------------------------
-        // Dashboard Section
-        // -------------------------
 
         Label dashboardTitle =
                 new Label("DASHBOARD");
@@ -169,19 +178,11 @@ public class MedicineView {
         reportsButton =
                 createMenuButton("📊  Reports");
 
-        // -------------------------
-        // Management Section
-        // -------------------------
-
         Label managementTitle =
                 new Label("MANAGEMENT");
 
-        //addButton & editbutton
-        // دول انا مفعلهم المطلوب منكم تفعيل الباقى ك تاسك
-
         addButton =
                 createMenuButton("➕  Add Medicine");
-
 
         editButton =
                 createMenuButton("✏  Edit Medicine");
@@ -189,90 +190,55 @@ public class MedicineView {
         settingsButton =
                 createMenuButton("⚙  Settings");
 
-        // -------------------------
-        // Spacer
-        // -------------------------
-
-        VBox spacer =
-                new VBox();
+        VBox spacer = new VBox();
 
         VBox.setVgrow(
                 spacer,
                 Priority.ALWAYS
         );
 
-        // -------------------------
-        // Logout
-        // -------------------------
-
         logoutButton =
                 createMenuButton("🚪  Logout");
 
-        // -------------------------
-        // Add everything
-        // -------------------------
-
         sidebar.getChildren().addAll(
-
                 dashboardTitle,
-
                 homeButton,
                 medicinesButton,
                 salesButton,
                 reportsButton,
-
                 managementTitle,
-
                 addButton,
                 editButton,
                 settingsButton,
-
                 spacer,
-
                 logoutButton
         );
 
         return sidebar;
     }
 
-    // =========================================================
     // MENU BUTTON
-    // =========================================================
 
     private Button createMenuButton(String text) {
 
-        Button button =
-                new Button(text);
+        Button button = new Button(text);
 
-        button.setMaxWidth(
-                Double.MAX_VALUE
-        );
+        button.setMaxWidth(Double.MAX_VALUE);
 
         button.setPrefHeight(42);
 
-        button.setAlignment(
-                Pos.CENTER_LEFT
-        );
+        button.setAlignment(Pos.CENTER_LEFT);
 
         return button;
     }
 
-    // =========================================================
     // MAIN CONTENT
-    // =========================================================
 
     private VBox createMainContent() {
 
-        VBox content =
-                new VBox(20);
+        VBox content = new VBox(20);
 
-        content.setPadding(
-                new Insets(30)
-        );
-
-        // -------------------------
-        // Page Title
-        // -------------------------
+        content.setPadding(new Insets(30));
 
         Label title =
                 new Label("Medicine Search");
@@ -282,62 +248,32 @@ public class MedicineView {
                         "Search and manage available medicines"
                 );
 
-        VBox titleSection =
-                new VBox(5);
+        VBox titleSection = new VBox(5);
 
         titleSection.getChildren().addAll(
                 title,
                 description
         );
 
-        // -------------------------
-        // Search
-        // -------------------------
-
         HBox searchSection =
                 createSearchSection();
-
-        // -------------------------
-        // Statistics
-        // -------------------------
 
         HBox statistics =
                 createStatistics();
 
-        // -------------------------
-        // Table Title
-        // -------------------------
-
         Label tableTitle =
                 new Label("Available Medicines");
-
-        // -------------------------
-        // Medicine Table
-        // -------------------------
 
         TableView<Medicine> table =
                 createMedicineTable();
 
-        // -------------------------
-        // Add Components
-        // -------------------------
-
         content.getChildren().addAll(
-
                 titleSection,
-
                 searchSection,
-
                 statistics,
-
                 tableTitle,
-
                 table
         );
-
-        // -------------------------
-        // Table takes remaining space
-        // -------------------------
 
         VBox.setVgrow(
                 table,
@@ -347,14 +283,11 @@ public class MedicineView {
         return content;
     }
 
-    // =========================================================
     // SEARCH AREA
-    // =========================================================
 
     private HBox createSearchSection() {
 
-        searchField =
-                new TextField();
+        searchField = new TextField();
 
         searchField.setPromptText(
                 "Search medicine name..."
@@ -367,19 +300,14 @@ public class MedicineView {
 
         searchButton.setPrefHeight(45);
 
-        HBox searchBox =
-                new HBox(10);
+        HBox searchBox = new HBox(10);
 
-        searchBox.setAlignment(
-                Pos.CENTER_LEFT
-        );
+        searchBox.setAlignment(Pos.CENTER_LEFT);
 
         searchBox.getChildren().addAll(
                 searchField,
                 searchButton
         );
-
-        // TextField takes remaining width
 
         HBox.setHgrow(
                 searchField,
@@ -389,14 +317,11 @@ public class MedicineView {
         return searchBox;
     }
 
-    // =========================================================
     // STATISTICS CARDS
-    // =========================================================
 
     private HBox createStatistics() {
 
-        HBox cards =
-                new HBox(15);
+        HBox cards = new HBox(15);
 
         totalValueLabel = new Label("0");
         availableValueLabel = new Label("0");
@@ -421,20 +346,15 @@ public class MedicineView {
                 );
 
         cards.getChildren().addAll(
-
                 totalCard,
-
                 availableCard,
-
                 outOfStockCard
         );
 
         return cards;
     }
 
-    // =========================================================
     // SINGLE STATISTICS CARD
-    // =========================================================
 
     private VBox createCard(
             String title,
@@ -444,44 +364,42 @@ public class MedicineView {
         Label titleLabel =
                 new Label(title);
 
-        VBox card =
-                new VBox(8);
+        VBox card = new VBox(8);
 
-        card.setPadding(
-                new Insets(15)
-        );
+        card.setPadding(new Insets(15));
 
         card.setPrefWidth(200);
 
         card.getChildren().addAll(
-
                 titleLabel,
-
                 valueLabel
         );
 
         return card;
     }
 
-    public void updateStatistics(int total, int available, int outOfStock) {
+    public void updateStatistics(
+            int total,
+            int available,
+            int outOfStock
+    ) {
 
         totalValueLabel.setText(String.valueOf(total));
-        availableValueLabel.setText(String.valueOf(available));
-        outOfStockValueLabel.setText(String.valueOf(outOfStock));
+
+        availableValueLabel.setText(
+                String.valueOf(available)
+        );
+
+        outOfStockValueLabel.setText(
+                String.valueOf(outOfStock)
+        );
     }
 
-    // =========================================================
     // MEDICINE TABLE
-    // =========================================================
 
     private TableView<Medicine> createMedicineTable() {
 
-        medicineTable =
-                new TableView<>();
-
-        // -----------------------------------------------------
-        // Medicine Name Column
-        // -----------------------------------------------------
+        medicineTable = new TableView<>();
 
         TableColumn<Medicine, String> nameColumn =
                 new TableColumn<>("Medicine");
@@ -490,10 +408,6 @@ public class MedicineView {
                 new PropertyValueFactory<>("name")
         );
 
-        // -----------------------------------------------------
-        // Price Column
-        // -----------------------------------------------------
-
         TableColumn<Medicine, Double> priceColumn =
                 new TableColumn<>("Price");
 
@@ -501,20 +415,12 @@ public class MedicineView {
                 new PropertyValueFactory<>("price")
         );
 
-        // -----------------------------------------------------
-        // Quantity Column
-        // -----------------------------------------------------
-
         TableColumn<Medicine, Integer> quantityColumn =
                 new TableColumn<>("Stock");
 
         quantityColumn.setCellValueFactory(
                 new PropertyValueFactory<>("quantity")
         );
-
-        // -----------------------------------------------------
-        // Status Column
-        // -----------------------------------------------------
 
         TableColumn<Medicine, String> statusColumn =
                 new TableColumn<>("Status");
@@ -529,10 +435,7 @@ public class MedicineView {
                                     boolean empty
                             ) {
 
-                                super.updateItem(
-                                        item,
-                                        empty
-                                );
+                                super.updateItem(item, empty);
 
                                 if (empty) {
 
@@ -550,57 +453,32 @@ public class MedicineView {
 
                                     if (quantity == 0) {
 
-                                        setText(
-                                                "● Out of Stock"
-                                        );
+                                        setText("● Out of Stock");
 
                                     } else if (quantity <= 10) {
 
-                                        setText(
-                                                "● Low Stock"
-                                        );
+                                        setText("● Low Stock");
 
                                     } else {
 
-                                        setText(
-                                                "● Available"
-                                        );
+                                        setText("● Available");
                                     }
                                 }
                             }
                         }
         );
 
-        // -----------------------------------------------------
-        // Add Columns
-        // -----------------------------------------------------
-
         medicineTable.getColumns().addAll(
-
                 nameColumn,
-
                 priceColumn,
-
                 quantityColumn,
-
                 statusColumn
         );
 
-        // -----------------------------------------------------
-        // Column Width
-        // -----------------------------------------------------
-
         nameColumn.setPrefWidth(250);
-
         priceColumn.setPrefWidth(150);
-
         quantityColumn.setPrefWidth(150);
-
         statusColumn.setPrefWidth(180);
-
-        // -----------------------------------------------------
-        // Table Resize Policy
-        // -----------------------------------------------------
 
         medicineTable.setColumnResizePolicy(
                 TableView.CONSTRAINED_RESIZE_POLICY
@@ -609,74 +487,62 @@ public class MedicineView {
         return medicineTable;
     }
 
-    // =========================================================
     // GET ROOT
-    // =========================================================
 
     public BorderPane getRoot() {
-
         return root;
     }
 
-    // =========================================================
     // GET SEARCH FIELD
-    // =========================================================
 
     public TextField getSearchField() {
-
         return searchField;
     }
 
-    // =========================================================
     // GET MEDICINE TABLE
-    // =========================================================
 
     public TableView<Medicine> getMedicineTable() {
-
         return medicineTable;
     }
 
-    // =========================================================
     // GET EDIT BUTTON
-    // =========================================================
 
     public Button getEditButton() {
-
         return editButton;
     }
 
-
-    // =========================================================
     // GET ADD BUTTON
-    // =========================================================
 
     public Button getAddButton() {
-
         return addButton;
     }
 
     // GET MEDICINES BUTTON
+
     public Button getMedicinesButton() {
         return medicinesButton;
     }
 
-
     // GET REPORTS BUTTON
+
     public Button getReportsButton() {
         return reportsButton;
     }
 
     // GET SETTINGS BUTTON
+
     public Button getSettingsButton() {
         return settingsButton;
     }
 
     // GET LOGOUT BUTTON
+
     public Button getLogoutButton() {
         return logoutButton;
     }
 
     // GET HOME BUTTON
+
     public Button getHomeButton() {
         return homeButton;
     }
@@ -689,12 +555,13 @@ public class MedicineView {
         setCenterContent(medicineContent);
     }
 
-    public Button getSalesButton() { return salesButton; }
-
+    public Button getSalesButton() {
+        return salesButton;
+    }
 
     public void setLoggedIn(boolean loggedIn) {
 
-        homeButton.setDisable(false);
+        homeButton.setDisable(loggedIn);
         medicinesButton.setDisable(!loggedIn);
         salesButton.setDisable(!loggedIn);
         reportsButton.setDisable(!loggedIn);
@@ -703,8 +570,7 @@ public class MedicineView {
         settingsButton.setDisable(!loggedIn);
         logoutButton.setDisable(!loggedIn);
         medicineContent.setDisable(!loggedIn);
-
     }
-
-
 }
+
+ 

@@ -1,5 +1,4 @@
 
-
 package sample.view;
 
 import javafx.geometry.Insets;
@@ -8,9 +7,17 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
+
 import sample.service.UserService;
+
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.FileReader;
+import java.io.FileWriter;
+import java.io.IOException;
 
 public class SettingsView {
 
@@ -20,22 +27,34 @@ public class SettingsView {
     private PasswordField newPasswordField;
     private PasswordField confirmPasswordField;
 
-    private final UserService userService;
-    private final String userName;
+    private TextField pharmacyNameField;
 
-    public SettingsView(UserService userService, String userName) {
-        stage = new Stage();
-        this.userService = userService;
+    private final String userName;
+    private final MedicineView medicineView;
+
+    private final UserService userService = new UserService();
+
+    private final String settingsFile = "Week3/Data/pharmacy.txt";
+
+    public SettingsView(String userName, MedicineView medicineView) {
         this.userName = userName;
+        this.medicineView = medicineView;
+        stage = new Stage();
     }
 
     public void show() {
 
         VBox layout = new VBox(15);
-
         layout.setPadding(new Insets(20));
 
         Label title = new Label("Settings");
+
+        Label pharmacyLabel = new Label("Pharmacy Name");
+
+        pharmacyNameField = new TextField();
+        pharmacyNameField.setPromptText("Enter Pharmacy Name");
+
+        loadPharmacyName();
 
         oldPasswordField = new PasswordField();
         oldPasswordField.setPromptText("Enter Current Password");
@@ -46,10 +65,13 @@ public class SettingsView {
         confirmPasswordField = new PasswordField();
         confirmPasswordField.setPromptText("Confirm New Password");
 
-        Button saveButton = new Button("Save Changes");
+        Button savePharmacyButton = new Button("Save Pharmacy Name");
+        Button saveButton = new Button("Change Password");
         Button clearButton = new Button("Clear Fields");
         Button aboutButton = new Button("About Application");
         Button closeButton = new Button("Close");
+
+        savePharmacyButton.setOnAction(event -> savePharmacyName());
 
         saveButton.setOnAction(event -> changePassword());
 
@@ -61,6 +83,9 @@ public class SettingsView {
 
         layout.getChildren().addAll(
                 title,
+                pharmacyLabel,
+                pharmacyNameField,
+                savePharmacyButton,
                 oldPasswordField,
                 newPasswordField,
                 confirmPasswordField,
@@ -70,44 +95,112 @@ public class SettingsView {
                 closeButton
         );
 
-        Scene scene = new Scene(layout, 400, 430);
+        Scene scene = new Scene(layout, 400, 500);
 
         stage.setTitle("Settings");
         stage.setScene(scene);
         stage.show();
     }
 
+    // =========================================
+    // LOAD PHARMACY NAME
+    // =========================================
+
+    private void loadPharmacyName() {
+
+        try (BufferedReader reader =
+                     new BufferedReader(new FileReader(settingsFile))) {
+
+            String name = reader.readLine();
+
+            if (name != null && !name.trim().isEmpty()) {
+                pharmacyNameField.setText(name);
+            } else {
+                pharmacyNameField.setText("FCI PHARMA CARE");
+            }
+
+        } catch (IOException e) {
+
+            pharmacyNameField.setText("FCI PHARMA CARE");
+        }
+    }
+
+    // =========================================
+    // SAVE PHARMACY NAME
+    // =========================================
+
+    private void savePharmacyName() {
+
+        String pharmacyName = pharmacyNameField.getText().trim();
+
+        if (pharmacyName.isEmpty()) {
+            showAlert("Error", "Pharmacy name cannot be empty!");
+            return;
+        }
+
+        try (BufferedWriter writer =
+                     new BufferedWriter(new FileWriter(settingsFile))) {
+
+            writer.write(pharmacyName);
+
+            medicineView.setPharmacyName(pharmacyName);
+
+            showAlert("Success", "Pharmacy name saved successfully!");
+
+        } catch (IOException e) {
+
+            showAlert("Error", "Could not save pharmacy name!");
+        }
+    }
+
+    // =========================================
+    // CHANGE PASSWORD
+    // =========================================
+
     private void changePassword() {
 
-        if (!userService.isAuthorized(userName, oldPasswordField.getText())) {
-            showAlert("Error", "Current password is incorrect!");
+        String oldPassword = oldPasswordField.getText();
+        String newPassword = newPasswordField.getText();
+        String confirmPassword = confirmPasswordField.getText();
+
+        if (oldPassword.isEmpty() || newPassword.isEmpty()
+                || confirmPassword.isEmpty()) {
+
+            showAlert("Error", "Please fill all fields!");
             return;
         }
 
-        if (newPasswordField.getText().isEmpty()) {
-            showAlert("Error", "New password cannot be empty!");
-            return;
-        }
-
-        if (newPasswordField.getText().length() < 4) {
+        if (newPassword.length() < 4) {
             showAlert("Error", "Password must be at least 4 characters!");
             return;
         }
 
-        if (!newPasswordField.getText().equals(confirmPasswordField.getText())) {
+        if (!newPassword.equals(confirmPassword)) {
             showAlert("Error", "New passwords do not match!");
             return;
         }
 
-        if (!userService.changePassword(userName, newPasswordField.getText())) {
-            showAlert("Error", "Could not save the new password.");
-            return;
+        boolean changed = userService.changePassword(
+                userName,
+                oldPassword,
+                newPassword
+        );
+
+        if (changed) {
+
+            showAlert("Success", "Password changed successfully!");
+
+            stage.close();
+
+        } else {
+
+            showAlert("Error", "Current password is incorrect!");
         }
-
-        showAlert("Success", "Password changed successfully!");
-
-        stage.close();
     }
+
+    // =========================================
+    // CLEAR FIELDS
+    // =========================================
 
     private void clearFields() {
 
@@ -115,6 +208,10 @@ public class SettingsView {
         newPasswordField.clear();
         confirmPasswordField.clear();
     }
+
+    // =========================================
+    // ABOUT
+    // =========================================
 
     private void showAbout() {
 
@@ -132,6 +229,10 @@ public class SettingsView {
         alert.showAndWait();
     }
 
+    // =========================================
+    // ALERT
+    // =========================================
+
     private void showAlert(String title, String message) {
 
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
@@ -143,3 +244,4 @@ public class SettingsView {
         alert.showAndWait();
     }
 }
+

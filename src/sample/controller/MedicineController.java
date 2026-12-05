@@ -1,5 +1,7 @@
+
 package sample.controller;
 
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.scene.control.Alert;
@@ -9,60 +11,45 @@ import sample.service.MedicineService;
 import sample.view.AddMedicineView;
 import sample.view.EditMedicineView;
 import sample.view.MedicinesPageView;
-import sample.view.MedicineView;
 import sample.view.SettingsView;
-import sample.service.UserService;
+import sample.view.MedicineView;
 
 import java.util.ArrayList;
 import java.util.List;
+import javafx.scene.control.Label;
 
 public class MedicineController {
 
     private final MedicineView view;
     private final MedicineService service;
-    private final UserService userService;
-    private String loggedInUserName = "";
 
-    private final ObservableList<Medicine>
-            allMedicines;
+    private final ObservableList<Medicine> allMedicines;
 
-    private final List<MedicinesPageView>
-            openMedicinesPages =
+    private final List<MedicinesPageView> openMedicinesPages =
             new ArrayList<>();
 
     public MedicineController() {
 
-        view =
-                new MedicineView();
+        view = new MedicineView();
 
-        service =
-                new MedicineService();
+        service = new MedicineService();
 
-        userService =
-                new UserService();
+        allMedicines = FXCollections.observableArrayList(
+                service.loadMedicines()
+        );
 
-        allMedicines =
-                FXCollections.observableArrayList(
-                        service.loadMedicines()
-                );
+        view.getMedicineTable().setItems(allMedicines);
 
-        view.getMedicineTable()
-                .setItems(allMedicines);
+        System.out.println("Medicines loaded: " + allMedicines.size());
 
         updateMainStatistics();
 
         setupSearch();
-
         setupAddButton();
-
         setupEditButton();
-
         setupMedicinesButton();
-
         setupReportsButton();
-
         setupSalesButton();
-
         setupSettingsButton();
     }
 
@@ -72,136 +59,89 @@ public class MedicineController {
 
     private void updateMainStatistics() {
 
-        int total =
-                allMedicines.size();
-
+        int total = allMedicines.size();
         int available = 0;
-
         int outOfStock = 0;
 
-        for (Medicine medicine :
-                allMedicines) {
+        for (Medicine medicine : allMedicines) {
 
             if (medicine.getQuantity() > 0) {
-
                 available++;
-
             } else {
-
                 outOfStock++;
             }
         }
 
-        view.updateStatistics(
-                total,
-                available,
-                outOfStock
-        );
+        view.updateStatistics(total, available, outOfStock);
     }
 
     // =========================================================
-    // MEDICINES BUTTON (OPEN IN NEW WINDOW)
+    // MEDICINES BUTTON
     // =========================================================
 
     private void setupMedicinesButton() {
 
-        view.getMedicinesButton()
-                .setOnAction(event -> {
+        view.getMedicinesButton().setOnAction(event -> {
 
-                    MedicinesPageView pageView =
-                            new MedicinesPageView(
-                                    allMedicines
-                            );
+            MedicinesPageView pageView =
+                    new MedicinesPageView(allMedicines);
 
-                    pageView.refreshStatistics(
-                            allMedicines
-                    );
+            pageView.refreshStatistics(allMedicines);
 
-                    openMedicinesPages.add(
-                            pageView
-                    );
+            openMedicinesPages.add(pageView);
 
-                    pageView.getStage()
-                            .setOnHidden(e -> {
+            pageView.getStage().setOnHidden(e -> {
+                openMedicinesPages.remove(pageView);
+            });
 
-                                openMedicinesPages.remove(
-                                        pageView
-                                );
-                            });
+            pageView.getSearchField()
+                    .textProperty()
+                    .addListener((observable, oldValue, newValue) -> {
+                        filterPageMedicines(pageView, newValue);
+                    });
 
-                    pageView.getSearchField()
-                            .textProperty()
-                            .addListener(
-                                    (observable,
-                                     oldValue,
-                                     newValue) -> {
+            pageView.getSearchButton().setOnAction(e -> {
+                filterPageMedicines(
+                        pageView,
+                        pageView.getSearchField().getText()
+                );
+            });
 
-                                        filterPageMedicines(
-                                                pageView,
-                                                newValue
-                                        );
-                                    }
-                            );
-
-                    pageView.getSearchButton()
-                            .setOnAction(e -> {
-
-                                filterPageMedicines(
-                                        pageView,
-                                        pageView.getSearchField()
-                                                .getText()
-                                );
-                            });
-
-                    pageView.show();
-                });
+            pageView.show();
+        });
     }
 
     private void filterPageMedicines(
             MedicinesPageView pageView,
             String searchText) {
 
-        ObservableList<Medicine>
-                filtered =
+        ObservableList<Medicine> filtered =
                 FXCollections.observableArrayList();
 
-        String search =
-                searchText
-                        .toLowerCase()
-                        .trim();
+        String search = searchText.toLowerCase().trim();
 
-        for (Medicine medicine :
-                allMedicines) {
+        for (Medicine medicine : allMedicines) {
 
-            if (medicine.getName()
-                    .toLowerCase()
-                    .startsWith(search)) {
-
+            if (medicine.getName().toLowerCase().startsWith(search)) {
                 filtered.add(medicine);
             }
         }
 
-        pageView.getMedicineTable()
-                .setItems(filtered);
+        pageView.getMedicineTable().setItems(filtered);
     }
 
     private void refreshOpenMedicinesPages() {
 
-        for (MedicinesPageView pageView :
-                openMedicinesPages) {
+        for (MedicinesPageView pageView : openMedicinesPages) {
 
-            pageView.refreshStatistics(
-                    allMedicines
-            );
+            pageView.refreshStatistics(allMedicines);
 
             filterPageMedicines(
                     pageView,
-                    pageView.getSearchField()
-                            .getText()
+                    pageView.getSearchField().getText()
             );
 
-            pageView.getMedicineTable()
-                    .refresh();
+            pageView.getMedicineTable().refresh();
         }
     }
 
@@ -213,43 +153,26 @@ public class MedicineController {
 
         view.getSearchField()
                 .textProperty()
-                .addListener(
-                        (observable,
-                         oldValue,
-                         newValue) -> {
-
-                            filterMedicines(
-                                    newValue
-                            );
-                        }
-                );
+                .addListener((observable, oldValue, newValue) -> {
+                    filterMedicines(newValue);
+                });
     }
 
-    private void filterMedicines(
-            String searchText) {
+    private void filterMedicines(String searchText) {
 
-        ObservableList<Medicine>
-                filtered =
+        ObservableList<Medicine> filtered =
                 FXCollections.observableArrayList();
 
-        String search =
-                searchText
-                        .toLowerCase()
-                        .trim();
+        String search = searchText.toLowerCase().trim();
 
-        for (Medicine medicine :
-                allMedicines) {
+        for (Medicine medicine : allMedicines) {
 
-            if (medicine.getName()
-                    .toLowerCase()
-                    .startsWith(search)) {
-
+            if (medicine.getName().toLowerCase().startsWith(search)) {
                 filtered.add(medicine);
             }
         }
 
-        view.getMedicineTable()
-                .setItems(filtered);
+        view.getMedicineTable().setItems(filtered);
     }
 
     // =========================================================
@@ -258,174 +181,88 @@ public class MedicineController {
 
     private void setupAddButton() {
 
-        view.getAddButton()
-                .setOnAction(event -> {
-
-                    addMedicine();
-                });
+        view.getAddButton().setOnAction(event -> {
+            addMedicine();
+        });
     }
 
     private void addMedicine() {
 
-        AddMedicineView addView =
-                new AddMedicineView();
+        AddMedicineView addView = new AddMedicineView();
 
-        addView.getSaveButton()
-                .setOnAction(event -> {
+        addView.getSaveButton().setOnAction(event -> {
+            saveNewMedicine(addView);
+        });
 
-                    saveNewMedicine(
-                            addView
-                    );
-                });
-
-        addView.getCancelButton()
-                .setOnAction(event -> {
-
-                    addView.getStage()
-                            .close();
-                });
+        addView.getCancelButton().setOnAction(event -> {
+            addView.getStage().close();
+        });
 
         addView.show();
     }
 
-    private void saveNewMedicine(
-            AddMedicineView addView) {
+    private void saveNewMedicine(AddMedicineView addView) {
 
         try {
 
-            String name =
-                    addView.getNameField()
-                            .getText()
-                            .trim();
+            String name = addView.getNameField().getText().trim();
 
-            String priceText =
-                    addView.getPriceField()
-                            .getText()
-                            .trim();
+            String priceText = addView.getPriceField().getText().trim();
 
-            String quantityText =
-                    addView.getQuantityField()
-                            .getText()
-                            .trim();
-
-            // -------------------------
-            // Validate Name
-            // -------------------------
+            String quantityText = addView.getQuantityField().getText().trim();
 
             if (name.isEmpty()) {
-
-                showAlert(
-                        "Invalid Data",
-                        "Medicine name cannot be empty."
-                );
-
+                showAlert("Invalid Data", "Medicine name cannot be empty.");
                 return;
             }
 
-            for (Medicine existing : allMedicines) {
-                if (existing.getName().equalsIgnoreCase(name)) {
-                    showAlert(
-                            "Invalid Data",
-                            "A medicine with this name already exists."
-                    );
-                    return;
-                }
-            }
-
-            // -------------------------
-            // Validate Price
-            // -------------------------
-
-            double price =
-                    Double.parseDouble(
-                            priceText
-                    );
+            double price = Double.parseDouble(priceText);
 
             if (price < 0) {
-
-                showAlert(
-                        "Invalid Data",
-                        "Price cannot be negative."
-                );
-
+                showAlert("Invalid Data", "Price cannot be negative.");
                 return;
             }
 
-            // -------------------------
-            // Validate Quantity
-            // -------------------------
-
-            int quantity =
-                    Integer.parseInt(
-                            quantityText
-                    );
+            int quantity = Integer.parseInt(quantityText);
 
             if (quantity < 0) {
-
-                showAlert(
-                        "Invalid Data",
-                        "Quantity cannot be negative."
-                );
-
+                showAlert("Invalid Data", "Quantity cannot be negative.");
                 return;
             }
 
-            // -------------------------
-            // Create Medicine
-            // -------------------------
+            Medicine medicine = new Medicine(name, price, quantity);
 
-            Medicine medicine =
-                    new Medicine(
-                            name,
-                            price,
-                            quantity
-                    );
+            Thread addThread = new Thread(() -> {
 
-            // -------------------------
-            // Save to File
-            // -------------------------
+                boolean added =
+                        service.addMedicineWithSynchronization(medicine);
 
-            service.addMedicine(
-                    medicine
-            );
+                Platform.runLater(() -> {
 
-            // -------------------------
-            // Add to ObservableList
-            // -------------------------
+                    if (!added) {
+                        showAlert(
+                                "Duplicate Medicine",
+                                "This medicine already exists."
+                        );
+                        return;
+                    }
 
-            allMedicines.add(
-                    medicine
-            );
+                    allMedicines.add(medicine);
 
-            // -------------------------
-            // Refresh Table & Stats
-            // -------------------------
+                    view.getMedicineTable().setItems(allMedicines);
+                    view.getMedicineTable().refresh();
 
-            view.getMedicineTable()
-                    .setItems(allMedicines);
+                    updateMainStatistics();
+                    refreshOpenMedicinesPages();
 
-            view.getMedicineTable()
-                    .refresh();
+                    addView.getStage().close();
 
-            updateMainStatistics();
+                    showAlert("Success", "Medicine added successfully.");
+                });
+            });
 
-            refreshOpenMedicinesPages();
-
-            // -------------------------
-            // Close Window
-            // -------------------------
-
-            addView.getStage()
-                    .close();
-
-            // -------------------------
-            // Success Message
-            // -------------------------
-
-            showAlert(
-                    "Success",
-                    "Medicine added successfully."
-            );
+            addThread.setDaemon(true);
+            addThread.start();
 
         } catch (NumberFormatException e) {
 
@@ -442,11 +279,9 @@ public class MedicineController {
 
     private void setupEditButton() {
 
-        view.getEditButton()
-                .setOnAction(event -> {
-
-                    editSelectedMedicine();
-                });
+        view.getEditButton().setOnAction(event -> {
+            editSelectedMedicine();
+        });
     }
 
     private void editSelectedMedicine() {
@@ -457,35 +292,23 @@ public class MedicineController {
                         .getSelectedItem();
 
         if (selectedMedicine == null) {
-
             showAlert(
                     "No Medicine Selected",
                     "Please select a medicine first."
             );
-
             return;
         }
 
         EditMedicineView editView =
-                new EditMedicineView(
-                        selectedMedicine
-                );
+                new EditMedicineView(selectedMedicine);
 
-        editView.getSaveButton()
-                .setOnAction(event -> {
+        editView.getSaveButton().setOnAction(event -> {
+            saveEditedMedicine(selectedMedicine, editView);
+        });
 
-                    saveEditedMedicine(
-                            selectedMedicine,
-                            editView
-                    );
-                });
-
-        editView.getCancelButton()
-                .setOnAction(event -> {
-
-                    editView.getStage()
-                            .close();
-                });
+        editView.getCancelButton().setOnAction(event -> {
+            editView.getStage().close();
+        });
 
         editView.show();
     }
@@ -496,93 +319,74 @@ public class MedicineController {
 
         try {
 
-            String name =
-                    editView.getNameField()
-                            .getText()
-                            .trim();
+            String name = editView.getNameField().getText().trim();
 
-            double price =
-                    Double.parseDouble(
-                            editView
-                                    .getPriceField()
-                                    .getText()
-                                    .trim()
-                    );
+            double price = Double.parseDouble(
+                    editView.getPriceField().getText().trim()
+            );
 
-            int quantity =
-                    Integer.parseInt(
-                            editView
-                                    .getQuantityField()
-                                    .getText()
-                                    .trim()
-                    );
+            int quantity = Integer.parseInt(
+                    editView.getQuantityField().getText().trim()
+            );
 
             if (name.isEmpty()) {
-
-                showAlert(
-                        "Invalid Data",
-                        "Medicine name cannot be empty."
-                );
-
+                showAlert("Invalid Data", "Medicine name cannot be empty.");
                 return;
             }
 
             if (price < 0) {
-
-                showAlert(
-                        "Invalid Data",
-                        "Price cannot be negative."
-                );
-
+                showAlert("Invalid Data", "Price cannot be negative.");
                 return;
             }
 
             if (quantity < 0) {
-
-                showAlert(
-                        "Invalid Data",
-                        "Quantity cannot be negative."
-                );
-
+                showAlert("Invalid Data", "Quantity cannot be negative.");
                 return;
             }
 
             Medicine updatedMedicine =
-                    new Medicine(
-                            name,
-                            price,
-                            quantity
+                    new Medicine(name, price, quantity);
+
+            Thread editThread = new Thread(() -> {
+
+                boolean updated =
+                        service.updateMedicineWithSynchronization(
+                                oldMedicine,
+                                updatedMedicine
+                        );
+
+                Platform.runLater(() -> {
+
+                    if (!updated) {
+                        showAlert(
+                                "Update Failed",
+                                "Medicine already exists or could not be updated."
+                        );
+                        return;
+                    }
+
+                    int index = allMedicines.indexOf(oldMedicine);
+
+                    if (index != -1) {
+                        allMedicines.set(index, updatedMedicine);
+                    }
+
+                    view.getMedicineTable().refresh();
+
+                    updateMainStatistics();
+                    refreshOpenMedicinesPages();
+
+                    editView.getStage().close();
+
+                    showAlert(
+                            "Success",
+                            "Medicine updated successfully."
                     );
+                });
+            });
 
-            service.updateMedicine(
-                    oldMedicine,
-                    updatedMedicine
-            );
-
-            int index =
-                    allMedicines.indexOf(
-                            oldMedicine
-                    );
-
-            allMedicines.set(
-                    index,
-                    updatedMedicine
-            );
-
-            view.getMedicineTable()
-                    .refresh();
-
-            updateMainStatistics();
-
-            refreshOpenMedicinesPages();
-
-            editView.getStage()
-                    .close();
-
-            showAlert(
-                    "Success",
-                    "Medicine updated successfully."
-            );
+            editThread.setDaemon(true);
+            editThread.start();
 
         } catch (NumberFormatException e) {
 
@@ -597,23 +401,29 @@ public class MedicineController {
     // ALERT
     // =========================================================
 
-    private void showAlert(
-            String title,
-            String message) {
+    
+     
+private void showAlert(String title, String message) {
 
-        Alert alert =
-                new Alert(
-                        Alert.AlertType.INFORMATION
-                );
+    Alert alert = new Alert(Alert.AlertType.INFORMATION);
 
-        alert.setTitle(title);
+    alert.setTitle(title);
+    alert.setHeaderText(null);
 
-        alert.setHeaderText(null);
+    Label messageLabel = new Label(message);
+    messageLabel.setStyle(
+            "-fx-text-fill: black;" +
+            "-fx-font-size: 14px;"
+    );
+    messageLabel.setWrapText(true);
+    messageLabel.setMinWidth(300);
 
-        alert.setContentText(message);
+    alert.getDialogPane().setContent(messageLabel);
+    alert.getDialogPane().setMinHeight(100);
 
-        alert.showAndWait();
-    }
+    alert.showAndWait();
+}
+
 
     // =========================================================
     // REPORTS BUTTON
@@ -621,37 +431,24 @@ public class MedicineController {
 
     private void setupReportsButton() {
 
-        view.getReportsButton()
-                .setOnAction(event -> {
+        view.getReportsButton().setOnAction(event -> {
 
-                    ReportsController reportsController =
-                            new ReportsController(
-                                    allMedicines
-                            );
+            ReportsController reportsController =
+                    new ReportsController(allMedicines);
 
-                    reportsController.openReports();
-                });
+            reportsController.openReports();
+        });
     }
+
+    // =========================================================
+    // SALES BUTTON
+    // =========================================================
 
     private void setupSalesButton() {
 
-        view.getSalesButton()
-                .setOnAction(event ->
-                        new SalesController(allMedicines, () -> {
-                            updateMainStatistics();
-                            refreshOpenMedicinesPages();
-                            view.getMedicineTable().refresh();
-                        }));
-    }
-
-    private void setupSettingsButton() {
-
-        view.getSettingsButton()
-                .setOnAction(event ->
-                        new SettingsView(
-                                userService,
-                                loggedInUserName
-                        ).show());
+        view.getSalesButton().setOnAction(event -> {
+            new SalesController(allMedicines);
+        });
     }
 
     // =========================================================
@@ -659,11 +456,24 @@ public class MedicineController {
     // =========================================================
 
     public MedicineView getView() {
-
         return view;
     }
 
-    public void setLoggedInUserName(String userName) {
-        loggedInUserName = userName == null ? "" : userName;
+    // =========================================================
+    // SETTINGS BUTTON
+    // =========================================================
+
+    private void setupSettingsButton() {
+
+        view.getSettingsButton().setOnAction(event -> {
+
+            String userName = view.getUserName();
+
+            SettingsView settingsView =
+                    new SettingsView(userName, view);
+
+            settingsView.show();
+        });
     }
 }
+

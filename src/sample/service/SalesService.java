@@ -7,16 +7,11 @@ import java.util.List;
 
 public class SalesService {
 
-    private final String filePath = "Data/sales.txt";
+    private final String filePath = "Week3/Data/sales.txt";
 
-    public List<Sale> loadSales() {
+    public synchronized List<Sale> loadSales() {
 
         List<Sale> sales = new ArrayList<>();
-        File file = new File(filePath);
-        File parent = file.getParentFile();
-        if (parent != null && !parent.exists()) {
-            parent.mkdirs();
-        }
 
         try (BufferedReader reader = new BufferedReader(new FileReader(filePath))) {
 
@@ -40,7 +35,7 @@ public class SalesService {
         return sales;
     }
 
-    public void addSale(Sale sale) {
+    public synchronized void addSale(Sale sale) {
 
         try (BufferedWriter writer = new BufferedWriter(new FileWriter(filePath, true))) {
 

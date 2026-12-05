@@ -5,9 +5,11 @@ import sample.model.Medicine;
 
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
+import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.io.RandomAccessFile;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -87,10 +89,23 @@ public class MedicineService {
                 return false;
             }
 
+            File inventoryFile = new File(filePath);
+
             try (BufferedWriter writer =
                          new BufferedWriter(
                                  new FileWriter(filePath, true)
                          )) {
+
+                if (inventoryFile.length() > 0) {
+                    try (RandomAccessFile reader =
+                                 new RandomAccessFile(inventoryFile, "r")) {
+                        reader.seek(inventoryFile.length() - 1);
+                        int lastByte = reader.read();
+                        if (lastByte != '\n' && lastByte != '\r') {
+                            writer.newLine();
+                        }
+                    }
+                }
 
                 writer.write(
                         medicine.getName()

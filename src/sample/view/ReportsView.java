@@ -87,7 +87,6 @@ public class ReportsView {
                 createRatioRow("Out of Stock (0)", outOfStockCount, totalItems)
         );
 
-        // افتراضياً نعرض الأصناف اللي محتاجة انتباه (<= 10) مرتبة حسب الكمية
         List<Medicine> urgentList = medicines.stream()
                 .filter(m -> m.getQuantity() <= 10)
                 .sorted(Comparator.comparingInt(Medicine::getQuantity))
